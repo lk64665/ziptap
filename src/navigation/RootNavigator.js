@@ -12,8 +12,6 @@ import { COLORS }  from '../components/theme';
 
 import SplashScreen      from '../screens/SplashScreen';
 import UserAuthScreen    from '../screens/UserAuthScreen';
-import SignupScreen      from '../screens/SignupScreen';
-import OTPScreen         from '../screens/OTPScreen';
 import AdminAuthScreen   from '../screens/AdminAuthScreen';
 import AdminPanelScreen  from '../screens/AdminPanelScreen';
 
@@ -78,8 +76,6 @@ export default function RootNavigator() {
       <Stack.Navigator screenOptions={NONE} initialRouteName="Splash">
         <Stack.Screen name="Splash"      component={SplashScreen} />
         <Stack.Screen name="UserAuth"    component={UserAuthScreen} />
-        <Stack.Screen name="Signup"      component={SignupScreen} />
-        <Stack.Screen name="OTP"         component={OTPScreen} />
         <Stack.Screen name="AdminAuth"   component={AdminAuthScreen} />
         <Stack.Screen name="AdminPanel"  component={AdminPanelScreen} />
         <Stack.Screen name="MainApp"     component={MainTabs} />

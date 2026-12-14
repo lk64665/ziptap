@@ -9,7 +9,7 @@
 //  ✅ handleLeaveGroup calls leaveSharedCartMode() — no userId arg needed
 //  ✅ CASING FIX: '../componentss/ScreenWrapper' → '../components/ScreenWrapper'
 // ─────────────────────────────────────────────────────────────────────────────
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity,
   StyleSheet, Modal, TextInput, ActivityIndicator, Alert,
@@ -29,17 +29,11 @@ export default function CartScreen({ navigation }) {
     groupId, groupLoading,
     changeQty, clearCart,
     startSharedCart, joinSharedCart, leaveSharedCartMode,
-    subscribeCart,
+    isHost, groupError,
   } = useCart();
 
   const empty = itemCount === 0;
-
-  // ── Real-time subscription ─────────────────────────────────────────────────
-  useEffect(() => {
-    if (!groupId) return;
-    const unsubscribe = subscribeCart(groupId);
-    return () => unsubscribe();
-  }, [groupId]);
+  React.useEffect(() => { if (groupError) Alert.alert('Shared cart', groupError); }, [groupError]);
 
   // ── Share-cart modal state ─────────────────────────────────────────────────
   const [shareModal,    setShareModal]    = useState(false);
@@ -65,8 +59,8 @@ export default function CartScreen({ navigation }) {
 
   const handleJoinGroup = useCallback(async () => {
     const code = joinCode.trim().toUpperCase();
-    if (code.length < 5) {
-      Alert.alert('Invalid Code', 'Please enter a valid 5–6 character group code.');
+    if (!/^[A-Z0-9]{6}$/.test(code)) {
+      Alert.alert('Invalid Code', 'Please enter a valid six-character group code.');
       return;
     }
     setJoiningGroup(true);
@@ -205,7 +199,7 @@ export default function CartScreen({ navigation }) {
             </View>
             <TouchableOpacity
               style={s.btn}
-              onPress={() => navigation.navigate('Checkout')}
+              onPress={() => groupId && !isHost ? Alert.alert('Host only', 'The shared cart host needs to check out.') : navigation.navigate('Checkout')}
               activeOpacity={0.85}
             >
               <Text style={s.btnTxt}>Checkout →</Text>

@@ -47,9 +47,9 @@ export default function HistoryScreen() {
               </View>
               <View style={{ alignItems:'flex-end', gap:4 }}>
                 <Text style={s.orderTotal}>₹{o.total}</Text>
-                <View style={[s.badge, o.status==='paid' ? s.bGreen : s.bAmber]}>
-                  <Text style={[s.badgeTxt,{color: o.status==='paid' ? COLORS.primary : COLORS.amber}]}>
-                    {o.status==='paid' ? 'Paid' : 'Pending'}
+                <View style={[s.badge, o.status==='simulated' ? s.bGreen : s.bAmber]}>
+                  <Text style={[s.badgeTxt,{color: o.status==='simulated' ? COLORS.primary : COLORS.amber}]}>
+                    {o.status==='simulated' ? 'Simulated' : 'Demo pending'}
                   </Text>
                 </View>
               </View>
@@ -96,7 +96,7 @@ export default function HistoryScreen() {
               <Text style={s.convVal}>₹{o.convenienceFee}</Text>
             </View>
             <View style={s.calcRow}>
-              <Text style={s.totalLbl}>Total Paid</Text>
+              <Text style={s.totalLbl}>Demo total</Text>
               <Text style={s.totalVal}>₹{o.total}</Text>
             </View>
             {o.zCoinsEarned > 0 && (

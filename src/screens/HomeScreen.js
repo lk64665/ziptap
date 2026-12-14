@@ -19,11 +19,10 @@ function getIST() {
 
 export default function HomeScreen({ navigation }) {
   const { displayName, isGuest, user, logout } = useAuth();
-  const { itemCount, addToCart } = useCart();
+  const { itemCount, addToCart, zCoins } = useCart();
   const [istTime, setIstTime] = useState(getIST());
   const [slideIdx, setSlideIdx] = useState(0);
   const flatRef = useRef(null);
-  const zCoins = user?.zCoins || 0;
 
   useEffect(() => {
     const t = setInterval(() => setIstTime(getIST()), 30000);
@@ -59,7 +58,7 @@ export default function HomeScreen({ navigation }) {
         {isGuest && (
           <TouchableOpacity style={s.guestBanner} onPress={() => navigation.navigate('UserAuth')} activeOpacity={0.8}>
             <Ionicons name="information-circle-outline" size={15} color={COLORS.amber} />
-            <Text style={s.guestTxt}>Browsing as Guest — <Text style={{ fontWeight: '600', textDecorationLine: 'underline' }}>Sign in to pay</Text></Text>
+            <Text style={s.guestTxt}>Browsing as Guest — <Text style={{ fontWeight: '600', textDecorationLine: 'underline' }}>Open shopper demo</Text></Text>
           </TouchableOpacity>
         )}
 
@@ -68,7 +67,7 @@ export default function HomeScreen({ navigation }) {
           <View>
             <Text style={s.wLabel}>Z-WALLET</Text>
             <Text style={s.wCoins}>{zCoins} <Text style={s.wCoinsSub}>Z-Coins</Text></Text>
-            <Text style={s.wVal}>≈ ₹{(zCoins / 100).toFixed(2)} redeemable</Text>
+            <Text style={s.wVal}>Demo rewards · no cash value</Text>
           </View>
           <View style={s.wIcon}><Ionicons name="star-outline" size={22} color="#fff" /></View>
         </TouchableOpacity>

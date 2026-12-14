@@ -6,13 +6,14 @@
 import React, { useState, useCallback } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity,
-  StyleSheet, Modal, Alert,
+  StyleSheet, Modal, Alert, TextInput,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import ScreenWrapper from '../components/ScreenWrapper';
+import { readReceipt } from '../domain/demoCheckout';
 import { CATEGORY_COLORS } from '../data/products';
 import { COLORS, RADIUS, FONT } from '../components/theme';
 
@@ -20,17 +21,19 @@ const TABS = ['Dashboard', 'History'];
 
 export default function AdminPanelScreen({ navigation }) {
   const { logout }                            = useAuth();
-  const { orders, transactions, findOrder }   = useCart();
+  const { transactions, findOrder }   = useCart();
   const [permission, requestPermission]       = useCameraPermissions();
   const [activeTab,   setActiveTab]           = useState('Dashboard');
   const [scanning,    setScanning]            = useState(false);
   const [canScan,     setCanScan]             = useState(true);
   const [verifiedOrder, setVerifiedOrder]     = useState(null);
+  const [receiptCode, setReceiptCode] = useState('');
+  const [cartCode, setCartCode] = useState('');
   const [modalVisible,  setModalVisible]      = useState(false);
 
   const revenue      = transactions.reduce((s, o) => s + o.total, 0);
   const pendingCount = transactions.filter(o => o.status === 'pending').length;
-  const paidCount    = transactions.filter(o => o.status === 'paid').length;
+  const paidCount    = transactions.filter(o => o.status === 'simulated').length;
 
   function signOut() { logout(); navigation.replace('Splash'); }
 
@@ -46,29 +49,27 @@ export default function AdminPanelScreen({ navigation }) {
     setScanning(true);
   }
 
-  const handleQR = useCallback(({ data }) => {
+  async function verify(data) {
+    let payload;
+    try { payload = readReceipt(data); }
+    catch { Alert.alert('Invalid demo receipt', 'Use a ZipTap demo QR or enter the receipt ID.'); return; }
+    try {
+      const order = await findOrder(payload.orderId, payload.groupId);
+      if (!order || !Array.isArray(order.items) || !['pending', 'simulated'].includes(order.status)) {
+        Alert.alert('Receipt not found', 'Check the ID. Personal receipts only work on the device that created them.');
+        return;
+      }
+      setVerifiedOrder(order);
+      setModalVisible(true);
+    } catch { Alert.alert('Could not verify demo receipt', 'Check your shared cart connection and try again.'); }
+  }
+
+  const handleQR = ({ data }) => {
     if (!canScan) return;
     setCanScan(false);
     setScanning(false);
-    try {
-      const payload = JSON.parse(data);
-      const order   = findOrder(payload.orderId);
-      if (order) {
-        setVerifiedOrder(order);
-        setModalVisible(true);
-      } else {
-        Alert.alert('Order Not Found', `No order with ID #${payload.orderId} found in this session.`, [
-          { text:'Scan Again', onPress:() => { setCanScan(true); setScanning(true); } },
-          { text:'Close' },
-        ]);
-      }
-    } catch {
-      Alert.alert('Invalid QR', 'This QR code does not belong to ZipTap.', [
-        { text:'Scan Again', onPress:() => { setCanScan(true); setScanning(true); } },
-        { text:'Close' },
-      ]);
-    }
-  }, [canScan, findOrder]);
+    verify(data);
+  };
 
   // ── Stat card ─────────────────────────────────────────────────────────────────
   const Stat = ({ label, value, color, icon }) => (
@@ -178,14 +179,14 @@ export default function AdminPanelScreen({ navigation }) {
             <TouchableOpacity style={s.scanClose} onPress={() => setScanning(false)}>
               <Ionicons name="close" size={22} color="#fff"/>
             </TouchableOpacity>
-            <Text style={s.scanTitle}>Verify Order QR</Text>
+            <Text style={s.scanTitle}>Scan Demo Receipt</Text>
             <View style={{width:40}}/>
           </View>
           <View style={s.scanWindow}>
             <View style={[s.corner,s.tl]}/><View style={[s.corner,s.tr]}/>
             <View style={[s.corner,s.bl]}/><View style={[s.corner,s.br]}/>
           </View>
-          <Text style={s.scanHint}>Scan the customer's checkout QR code</Text>
+          <Text style={s.scanHint}>Scan a ZipTap demo receipt</Text>
         </View>
       </View>
     );
@@ -198,8 +199,8 @@ export default function AdminPanelScreen({ navigation }) {
       {/* Red header */}
       <View style={s.header}>
         <View>
-          <Text style={s.hSub}>ADMIN PANEL</Text>
-          <Text style={s.hTitle}>ZipTap Dashboard</Text>
+          <Text style={s.hSub}>STAFF DEMO</Text>
+          <Text style={s.hTitle}>ZipTap Demo Receipts</Text>
         </View>
         <TouchableOpacity style={s.soBtn} onPress={signOut}>
           <Text style={s.soTxt}>Sign Out</Text>
@@ -209,8 +210,16 @@ export default function AdminPanelScreen({ navigation }) {
       {/* Verify Order button */}
       <TouchableOpacity style={s.verifyBtn} onPress={openScanner} activeOpacity={0.85}>
         <Ionicons name="qr-code-outline" size={20} color="#fff" style={{marginRight:8}}/>
-        <Text style={s.verifyBtnTxt}>Verify Order (Scan QR)</Text>
+        <Text style={s.verifyBtnTxt}>Scan demo receipt</Text>
       </TouchableOpacity>
+
+      <View style={{ paddingHorizontal: 16, paddingBottom: 8, gap: 6 }}>
+        <TextInput accessibilityLabel="Demo receipt ID" placeholder="Demo receipt ID" autoCapitalize="none" value={receiptCode} onChangeText={setReceiptCode}/>
+        <TextInput accessibilityLabel="Shared cart code (optional)" placeholder="Shared cart code (optional)" autoCapitalize="characters" value={cartCode} onChangeText={setCartCode}/>
+        <TouchableOpacity onPress={() => verify(JSON.stringify({ app:'ZipTapDemo', orderId:receiptCode.trim().replace(/^#/, ''), groupId:cartCode.trim().toUpperCase() || null }))}>
+          <Text style={{ fontWeight: '700', color: COLORS.primary }}>Look up demo receipt</Text>
+        </TouchableOpacity>
+      </View>
 
       {/* Tabs */}
       <View style={s.tabRow}>
@@ -226,9 +235,9 @@ export default function AdminPanelScreen({ navigation }) {
           {/* Stats grid */}
           <View style={s.grid}>
             <Stat label="Total Orders"  value={transactions.length} color={COLORS.danger}  icon="receipt-outline"/>
-            <Stat label="Revenue"       value={'₹'+revenue}         color={COLORS.primary} icon="trending-up-outline"/>
+            <Stat label="Demo total"       value={'₹'+revenue}         color={COLORS.primary} icon="trending-up-outline"/>
             <Stat label="Pending Cash"  value={pendingCount}        color={COLORS.amber}   icon="time-outline"/>
-            <Stat label="Paid"          value={paidCount}           color={COLORS.blue}    icon="checkmark-circle-outline"/>
+            <Stat label="Simulated"          value={paidCount}           color={COLORS.blue}    icon="checkmark-circle-outline"/>
           </View>
 
           <Text style={s.sectionLbl}>Recent Orders</Text>
@@ -244,9 +253,9 @@ export default function AdminPanelScreen({ navigation }) {
                   </View>
                   <View style={{alignItems:'flex-end',gap:4}}>
                     <Text style={s.rowTotal}>₹{o.total}</Text>
-                    <View style={[s.badge, o.status==='paid' ? s.bGreen : s.bAmber]}>
-                      <Text style={[s.badgeTxt,{color: o.status==='paid' ? COLORS.primary : COLORS.amber}]}>
-                        {o.status==='paid' ? 'Paid' : 'Pending'}
+                    <View style={[s.badge, o.status==='simulated' ? s.bGreen : s.bAmber]}>
+                      <Text style={[s.badgeTxt,{color: o.status==='simulated' ? COLORS.primary : COLORS.amber}]}>
+                        {o.status==='simulated' ? 'Simulated' : 'Demo pending'}
                       </Text>
                     </View>
                   </View>
@@ -279,9 +288,9 @@ export default function AdminPanelScreen({ navigation }) {
                     </View>
                     <View style={{alignItems:'flex-end',gap:4}}>
                       <Text style={s.histAmt}>₹{o.total}</Text>
-                      <View style={[s.badge, o.status==='paid' ? s.bGreen : s.bAmber]}>
-                        <Text style={[s.badgeTxt,{color: o.status==='paid' ? COLORS.primary : COLORS.amber}]}>
-                          {o.status==='paid' ? 'Paid' : 'Pending'}
+                      <View style={[s.badge, o.status==='simulated' ? s.bGreen : s.bAmber]}>
+                        <Text style={[s.badgeTxt,{color: o.status==='simulated' ? COLORS.primary : COLORS.amber}]}>
+                          {o.status==='simulated' ? 'Simulated' : 'Demo pending'}
                         </Text>
                       </View>
                     </View>

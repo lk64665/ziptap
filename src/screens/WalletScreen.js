@@ -2,16 +2,12 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useAuth }   from '../context/AuthContext';
 import { useCart }   from '../context/CartContext';
 import { COLORS, RADIUS, FONT } from '../components/theme';
 import ScreenWrapper from '../components/ScreenWrapper';
 
 export default function WalletScreen() {
-  const { user }        = useAuth();
-  const { coinHistory } = useCart();
-  const zCoins = user?.zCoins || 0;
-  const inrVal = (zCoins / 100).toFixed(2);
+  const { coinHistory, zCoins } = useCart();
 
   return (
     <ScreenWrapper>
@@ -25,7 +21,7 @@ export default function WalletScreen() {
             {zCoins}{' '}
             <Text style={s.balCoinsSub}>Z-Coins</Text>
           </Text>
-          <Text style={s.balInr}>≈ ₹{inrVal} redeemable value</Text>
+          <Text style={s.balInr}>Demo rewards · no cash value</Text>
         </View>
 
         {/* How Z-Coins work */}
@@ -40,11 +36,11 @@ export default function WalletScreen() {
             <View style={s.howDivider}/>
             <View style={s.howBox}>
               <Text style={s.howVal}>100</Text>
-              <Text style={s.howLbl}>Z-Coins ={'\n'}₹1 redeemable</Text>
+              <Text style={s.howLbl}>Demo points only</Text>
             </View>
           </View>
           <Text style={s.howNote}>
-            Z-Coins are credited automatically after every successful digital payment on ZipTap. Cash payments do not earn Z-Coins. Redeem at checkout on your next order.
+            Simulated UPI and card orders earn demo Z-Coins. Cash orders earn none. Demo Z-Coins have no monetary value.
           </Text>
         </View>
 
@@ -60,8 +56,8 @@ export default function WalletScreen() {
           </View>
           <Text style={s.progressNote}>
             {zCoins % 100 === 0 && zCoins > 0
-              ? `You have ₹${Math.floor(zCoins / 100)} in Z-Coins ready to redeem!`
-              : `${100 - (zCoins % 100)} more Z-Coins until your next ₹1 reward`}
+              ? `You reached a demo rewards milestone!`
+              : `${100 - (zCoins % 100)} more Z-Coins until the next demo milestone`}
           </Text>
         </View>
 
@@ -71,7 +67,7 @@ export default function WalletScreen() {
           <View style={s.emptyWrap}>
             <Ionicons name="star-outline" size={32} color={COLORS.muted}/>
             <Text style={s.emptyTxt}>No Z-Coins earned yet</Text>
-            <Text style={s.emptySub}>Complete a digital payment on ZipTap to earn Z-Coins</Text>
+            <Text style={s.emptySub}>Complete a demo UPI or card checkout to earn Z-Coins</Text>
           </View>
         ) : (
           coinHistory.map((entry, i) => (
