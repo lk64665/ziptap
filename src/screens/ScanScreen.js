@@ -7,7 +7,7 @@
 //  • useCameraPermissions() hook — permissions requested on demand.
 //  • expo-image-picker fully removed from this screen (no conflict).
 // ─────────────────────────────────────────────────────────────────────────────
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View, Text, TouchableOpacity, FlatList,
   StyleSheet, Alert, ActivityIndicator,
@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import ScreenWrapper from '../components/ScreenWrapper';
+import { matchBarcode } from '../domain/demoCheckout';
 import { PRODUCTS, CATEGORY_COLORS } from '../data/products';
 import { COLORS, RADIUS, FONT } from '../components/theme';
 
@@ -27,6 +28,7 @@ export default function ScanScreen() {
   const [mode,       setMode]              = useState('list'); // 'list' | 'camera'
   const [scanning,   setScanning]          = useState(true);
   const [lastAdded,  setLastAdded]         = useState(null);
+  const scanLock = useRef(false);
   const [adding,     setAdding]            = useState(false);
 
   // ── Add a product (local or shared) ───────────────────────────────────────
@@ -47,9 +49,10 @@ export default function ScanScreen() {
 
   // ── Camera barcode handler ─────────────────────────────────────────────────
   const handleBarcode = useCallback(async ({ data }) => {
-    if (!scanning || adding) return;
+    if (scanLock.current || !scanning || adding) return;
+    scanLock.current = true;
     setScanning(false);  // debounce
-    const found = PRODUCTS.find(p => p.barcode === data);
+    const found = matchBarcode(PRODUCTS, data);
     if (found) {
       await handleAdd(found);
       setMode('list');
@@ -58,8 +61,8 @@ export default function ScanScreen() {
         'Unknown Barcode',
         `"${data}" is not in the ZipTap store catalogue.`,
         [
-          { text:'Scan Again', onPress:() => setScanning(true) },
-          { text:'Close',      onPress:() => { setMode('list'); setScanning(true); } },
+          { text:'Scan Again', onPress:() => { scanLock.current = false; setScanning(true); } },
+          { text:'Close',      onPress:() => { setMode('list'); scanLock.current = false; setScanning(true); } },
         ]
       );
     }
@@ -77,7 +80,7 @@ export default function ScanScreen() {
         return;
       }
     }
-    setScanning(true);
+    scanLock.current = false; setScanning(true);
     setMode('camera');
   }
 
@@ -95,7 +98,7 @@ export default function ScanScreen() {
         />
         <View style={s.overlay}>
           <View style={s.topBar}>
-            <TouchableOpacity style={s.closeBtn} onPress={() => { setMode('list'); setScanning(true); }}>
+            <TouchableOpacity style={s.closeBtn} onPress={() => { setMode('list'); scanLock.current = false; setScanning(true); }}>
               <Ionicons name="close" size={22} color="#fff"/>
             </TouchableOpacity>
             <Text style={s.camTitle}>Scan Barcode</Text>

@@ -19,22 +19,22 @@ export default function SplashScreen({ navigation }) {
           <Ionicons name="flash-outline" size={44} color={COLORS.primary}/>
         </View>
         <Text style={s.logo}>ZipTap</Text>
-        <Text style={s.tagline}>Scan. Pay. Walk out.{'\n'}No queues, ever.</Text>
+        <Text style={s.tagline}>Scan, share a cart, and try a demo checkout.</Text>
       </View>
       <View style={s.actions}>
         <TouchableOpacity style={s.btnPrimary} onPress={() => navigation.navigate('UserAuth')} activeOpacity={0.85}>
-          <Text style={s.btnPrimaryTxt}>Login / Sign Up</Text>
+          <Text style={s.btnPrimaryTxt}>Shopper demo</Text>
         </TouchableOpacity>
         <TouchableOpacity style={s.btnOutline} onPress={() => navigation.navigate('AdminAuth')} activeOpacity={0.85}>
           <Ionicons name="shield-outline" size={16} color={COLORS.text2}/>
-          <Text style={s.btnOutlineTxt}>Login as Administrator</Text>
+          <Text style={s.btnOutlineTxt}>Staff demo</Text>
         </TouchableOpacity>
         <TouchableOpacity style={s.btnGhost} onPress={handleGuest} activeOpacity={0.7}>
           <Text style={s.btnGhostTxt}>Continue as Guest →</Text>
         </TouchableOpacity>
       </View>
       {/* FIX: plain & in JSX text — never use &amp; in React Native */}
-      <Text style={s.legal}>By continuing you agree to ZipTap's{'\n'}Terms of Service & Privacy Policy</Text>
+      <Text style={s.legal}>Demo only. No real payments or accounts.</Text>
       </View>
     </ScreenWrapper>
   );

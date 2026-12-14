@@ -1,153 +1,30 @@
-# ZipTap — React Native / Expo Shopping Prototype
+# ZipTap
 
-A scan-and-pay shopping prototype with cart management, checkout screens, order history, and a rewards wallet.
+An Expo/React Native demo of shopping with a camera scanner, a shared cart, simulated checkout, and staff receipt lookup. **Never enter real credentials or use a demo receipt as proof of payment.** Demo rewards have no cash value.
 
-The app currently uses **VeloCart** branding internally. This repository is named **ZipTap**. Authentication, social sign-in, and payment screens are prototype flows; see [Production Notes](#production-notes) before considering real-world use.
+## Run locally
 
----
+Use Node 20.19+ and install the Expo SDK 54 dependencies with `npm ci`. Run `npx expo start`, then open the app on an Android or iOS device using an SDK-compatible Expo client or development build. An EAS build requires your own linked project; the project ID in `app.json` is a placeholder.
 
-## Project Structure
+## Demo flow
 
-```
-ziptap/
-├── App.js                        ← Root entry point
-├── app.json                      ← Expo config (name, icons, permissions)
-├── babel.config.js
-├── package.json
-├── assets/                       ← icon.png, splash.png, adaptive-icon.png
-└── src/
-    ├── components/
-    │   └── theme.js              ← All colours, radii, font sizes
-    ├── context/
-    │   ├── AuthContext.js        ← Login / signup / session state
-    │   └── CartContext.js        ← Cart, orders, V-Coin history
-    ├── data/
-    │   └── products.js           ← Product catalogue + pricing helpers
-    ├── navigation/
-    │   └── RootNavigator.js      ← Stack + Tab navigation wiring
-    └── screens/
-        ├── SplashScreen.js       ← Role selector (User / Admin / Guest)
-        ├── UserAuthScreen.js     ← Social + email login
-        ├── SignupScreen.js       ← Full sign-up with DOB & confirm password
-        ├── AdminAuthScreen.js    ← Secret code gate
-        ├── AdminPanelScreen.js   ← Admin dashboard
-        ├── HomeScreen.js         ← Promo slides, V-Wallet, IST clock
-        ├── ScanScreen.js         ← Product list + tap-to-add
-        ├── CartScreen.js         ← Cart management
-        ├── CheckoutScreen.js     ← Payment, QR exit pass, cash pending
-        ├── HistoryScreen.js      ← Full order history with line items
-        └── WalletScreen.js       ← V-Coins balance + earning history
+1. Open **Shopper demo**. Choose a product from Scan or use a test barcode below.
+2. Optionally create a shared cart on one device and join with the six-character code on the other. Only the host's UI permits checkout. Checkout records the demo receipt and closes the group in a single database transaction.
+3. Choose **Demo UPI**, **Demo card**, or **Demo cash**. No payment is taken. Canceling the cash preview does not create an order or clear the cart. Digital demo receipts are marked **Simulated**; cash receipts are marked **Demo pending**.
+4. Open **Staff demo** to see receipts saved on this device. Use the receipt ID for local lookup. For a shared receipt you can scan its demo QR or enter both the receipt ID and shared-cart code from a second device with database access.
+5. Receipts, history, and demo rewards are stored locally on the checkout device. Local-only receipts aren't available to another phone. The app no longer takes passwords or sends OTPs; it clears obsolete session data and strips legacy local password fields.
+
+### Barcode test data
+
+The catalog includes ten checksum-valid EAN-13 numbers for demo use. They do not represent retail product registrations. Generate EAN-13 labels using the values in `src/data/products.js` and point the camera at a printed label or another screen. Arbitrary store barcodes won't match this sample catalog.
+
+## Checks
+
+```sh
+node --test tests/demo-checkout.test.mjs
+npx expo export --platform android
 ```
 
----
+## Before any real use
 
-## Quick Start (VS Code + Phone)
-
-### 1. Install prerequisites
-
-- **Node.js** ≥ 18 → https://nodejs.org
-- **VS Code** → https://code.visualstudio.com
-- **Expo Go** app on your phone (Android or iOS) from the App Store / Play Store
-
-### 2. Open & install
-
-```bash
-# Open the project folder in VS Code, then in the terminal:
-npm install
-```
-
-### 3. Run
-
-```bash
-npx expo start
-```
-
-A QR code appears in the terminal. Scan it with:
-- **Android**: Expo Go app → Scan QR
-- **iOS**: Camera app → tap the notification
-
-The app hot-reloads every time you save a file.
-
----
-
-## Admin Login
-
-Administrator access is a local prototype flow configured in `src/context/AuthContext.js`. Do not use a client-side code gate as production authentication. Replace it with backend authentication and authorization before deployment.
-
----
-
-## Build an APK / IPA
-
-### Install EAS CLI
-```bash
-npm install -g eas-cli
-eas login          # Create a free account at expo.dev
-eas build:configure
-```
-
-### Android APK
-```bash
-eas build --platform android --profile preview
-# Downloads a .apk you can sideload directly on any Android phone
-```
-
-### iOS IPA (requires Apple Developer account)
-```bash
-eas build --platform ios
-```
-
----
-
-## Customise Products
-
-Open `src/data/products.js` and edit the `PRODUCTS` array:
-
-```js
-{ id:'11', name:'Your Product', price:99, mrp:120, category:'Snacks', discount:18, restocked:false, barcode:'...' }
-```
-
-Edit `PROMO_SLIDES` to change which products appear in the home carousel.
-
----
-
-## Customise Pricing
-
-In `src/data/products.js`:
-
-```js
-export const CONVENIENCE_FEE = 15;   // ₹ flat per order — change here
-export const GST_RATE        = 0.05; // 5% — change here
-```
-
-The active checkout flow uses `src/context/CartContext.js` and awards `Math.floor(total / 10)` Z-Coins for non-cash orders. Cash orders earn zero coins at placement. The separate `src/data/products.js` helper awards 10 coins per complete ₹100; do not use it to predict checkout rewards until these rules are unified.
-
----
-
-## Customise Theme / Colours
-
-Open `src/components/theme.js` and change any token:
-
-```js
-export const COLORS = {
-  primary: '#059669',  // ← change to any hex for a full recolour
-  ...
-};
-```
-
----
-
-## VS Code Debug (breakpoints)
-
-1. Install the **React Native Tools** extension in VS Code.
-2. Run `npx expo start`.
-3. Press `Shift+Cmd+P` → **Debug: Attach to React Native** → choose Expo.
-4. Set breakpoints in any `.js` file — they hit on the connected device.
-
----
-
-## Production Notes
-
-- **Passwords**: `AuthContext.js` stores passwords in plain text in `AsyncStorage`. Before going live, replace with a backend API + bcrypt hashing.
-- **Social OAuth**: `loginWithSocial()` is mocked. Wire up `expo-auth-session` with real Google/Apple/Facebook OAuth credentials for production.
-- **Barcode scanning**: Add `expo-camera` + `expo-barcode-scanner` to `ScanScreen.js` to scan real barcodes — the product list already has `barcode` fields ready.
-- **Backend**: All state is local (AsyncStorage). For a real deployment, replace `AuthContext` and `CartContext` API calls with your backend (Node.js/Express, Firebase, Supabase, etc.).
+This is not a production point-of-sale system. The shared demo relies on the Firebase project already referenced by the repository. A working connection and appropriate rules are required; this change does not deploy or loosen live rules. Keep shared data to demo products only. Host controls and staff roles in this demo are not server-side authorization. Production would require verified accounts, authorized database rules, server-calculated orders and totals, a payment provider with server confirmation, and signed expiring exit passes.

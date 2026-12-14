@@ -1,5 +1,5 @@
 // src/screens/CheckoutScreen.js  –  ZipTap  •  Z-Coins
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity,
   StyleSheet, ActivityIndicator, Alert,
@@ -9,55 +9,65 @@ import { Ionicons }  from '@expo/vector-icons';
 import { useAuth }   from '../context/AuthContext';
 import { useCart }   from '../context/CartContext';
 import ScreenWrapper from '../components/ScreenWrapper';
-import { CONVENIENCE_FEE } from '../data/products';
+import { cartKey, CONVENIENCE_FEE } from '../domain/demoCheckout';
 import { COLORS, RADIUS, FONT } from '../components/theme';
 
 const PAY_OPTIONS = [
-  { id:'upi',  label:'UPI / GPay',          sub:'Instant, no fees',        icon:'phone-portrait-outline' },
-  { id:'card', label:'Credit / Debit Card',  sub:'Visa, Mastercard, RuPay', icon:'card-outline' },
-  { id:'cash', label:'Cash at Counter',      sub:'Pay staff before exit',   icon:'cash-outline' },
+  { id:'upi',  label:'Demo UPI',            sub:'Simulated, no charge',        icon:'phone-portrait-outline' },
+  { id:'card', label:'Demo card',           sub:'No card details collected', icon:'card-outline' },
+  { id:'cash', label:'Demo cash',           sub:'Record a pending demo order',   icon:'cash-outline' },
 ];
 
 export default function CheckoutScreen({ navigation }) {
-  const { isGuest, displayName, updateZCoins } = useAuth();
-  const { cartItems, subtotal, tax, total, itemCount, placeOrder, cancelLastOrder, clearCart } = useCart();
+  const { user } = useAuth();
+  const { cartItems, subtotal, tax, total, itemCount, groupId, isHost, groupError, completeCheckout, historyReady, historyError } = useCart();
   const [method,     setMethod]     = useState('upi');
   const [processing, setProcessing] = useState(false);
   const [order,      setOrder]      = useState(null);
 
-  if (isGuest) {
+  const [cashPreview, setCashPreview] = useState(null);
+  const inFlight = useRef(false);
+
+  if (!user) {
     return (
       <ScreenWrapper>
         <View style={s.guard}>
         <Ionicons name="lock-closed-outline" size={44} color={COLORS.muted} style={{ marginBottom:16 }}/>
-        <Text style={s.guardTitle}>Sign In Required</Text>
-        <Text style={s.guardSub}>You need a ZipTap account to complete payment</Text>
+        <Text style={s.guardTitle}>Shopper demo required</Text>
+        <Text style={s.guardSub}>Start the shopper demo to try checkout</Text>
         <TouchableOpacity style={s.guardBtn} onPress={() => navigation.navigate('UserAuth')} activeOpacity={0.85}>
-          <Text style={s.guardBtnTxt}>Sign In / Sign Up</Text>
+          <Text style={s.guardBtnTxt}>Start shopper demo</Text>
         </TouchableOpacity>
         </View>
       </ScreenWrapper>
     );
   }
 
-  async function handlePay() {
-    if (itemCount === 0) { Alert.alert('Cart Empty', 'Add items before paying'); return; }
+  async function finalize(paymentMethod, quote) {
+    if (inFlight.current) return;
+    if (!itemCount) return Alert.alert('Cart empty', 'Add items before checking out.');
+    if (groupId && !isHost) return Alert.alert('Host only', 'The shared cart host needs to check out.');
+    if (quote && (quote.key !== cartKey(cartItems) || quote.groupId !== groupId)) {
+      setCashPreview(null);
+      return Alert.alert('Cart changed', 'Review the updated cart before confirming.');
+    }
+    inFlight.current = true;
     setProcessing(true);
-    await new Promise(r => setTimeout(r, 1400));
-    const placed = placeOrder({ paymentMethod: method, userName: displayName });
-    if (method !== 'cash') await updateZCoins(placed.zCoinsEarned);
-    setOrder(placed);
-    setProcessing(false);
+    try {
+      setOrder(await completeCheckout({ paymentMethod, expectedGroupId: groupId }));
+      setCashPreview(null);
+    } catch (err) { Alert.alert('Demo checkout not completed', err.message); }
+    finally { inFlight.current = false; setProcessing(false); }
   }
 
-  function handleCancelCash() {
-    cancelLastOrder();
-    setOrder(null);
-    setMethod('upi');
+  function handlePay() {
+    if (method !== 'cash') return finalize(method);
+    if (!itemCount) return Alert.alert('Cart empty', 'Add items before checking out.');
+    if (groupId && !isHost) return Alert.alert('Host only', 'The shared cart host needs to check out.');
+    setCashPreview({ key: cartKey(cartItems), groupId, total });
   }
 
   function handleShopAgain() {
-    clearCart();
     setOrder(null);
     setMethod('upi');
     navigation.navigate('Home');
@@ -66,14 +76,7 @@ export default function CheckoutScreen({ navigation }) {
   // ── Success / Pending ─────────────────────────────────────────────────────
   if (order) {
     const isPending = order.status === 'pending';
-    const qrPayload = JSON.stringify({
-      orderId:  order.id,
-      total:    order.total,
-      status:   order.status,
-      userName: order.userName,
-      app:      'ZipTap',
-      items:    order.items.length,
-    });
+    const qrPayload = JSON.stringify({ app: 'ZipTapDemo', orderId: order.id, groupId: order.groupId });
 
     return (
       <ScreenWrapper>
@@ -82,9 +85,9 @@ export default function CheckoutScreen({ navigation }) {
           <Ionicons name={isPending ? 'time-outline' : 'checkmark-outline'} size={34} color={isPending ? COLORS.amber : COLORS.primary}/>
         </View>
         <Text style={[s.succTitle,{ color: isPending ? COLORS.amber : COLORS.text }]}>
-          {isPending ? 'Payment Pending' : 'Payment Successful!'}
+          {isPending ? 'Demo cash order recorded' : 'Demo checkout completed'}
         </Text>
-        <Text style={s.succSub}>{isPending ? 'Pay at the counter before leaving' : 'Show QR code at the exit gate'}</Text>
+        <Text style={s.succSub}>{isPending ? 'No cash collected' : 'No money was charged'}</Text>
 
         {!isPending && (
           <View style={s.coinsBadge}>
@@ -93,34 +96,29 @@ export default function CheckoutScreen({ navigation }) {
           </View>
         )}
         {isPending && (
-          <View style={s.pendBadge}><Text style={s.pendTxt}>Payment Pending — Pay at counter</Text></View>
+          <View style={s.pendBadge}><Text style={s.pendTxt}>Demo cash pending · no money collected</Text></View>
         )}
 
         <View style={s.qrCard}>
           <View style={{ flexDirection:'row', justifyContent:'space-between', alignItems:'flex-start', marginBottom:14 }}>
             <View>
-              <Text style={s.qrLbl}>Exit Pass Code</Text>
+              <Text style={s.qrLbl}>Demo receipt</Text>
               <Text style={s.qrCode}>#{order.id}</Text>
-              <Text style={s.qrAmt}>Total: ₹{order.total}</Text>
+              <Text style={s.qrAmt}>Demo total: ₹{order.total}</Text>
+              {order.groupId && <Text style={s.qrAmt}>Shared cart: {order.groupId}</Text>}
             </View>
             <View style={[s.statusBadge,{ backgroundColor: isPending ? COLORS.amberBg : COLORS.primaryBg }]}>
               <Text style={[s.statusTxt,{ color: isPending ? COLORS.amber : COLORS.primary }]}>
-                {isPending ? 'Pending' : 'Paid'}
+                {isPending ? 'Demo pending' : 'Simulated'}
               </Text>
             </View>
           </View>
           <View style={s.qrBox}>
             <QRCode value={qrPayload} size={160} color="#1E1B4B" backgroundColor="#ffffff"/>
           </View>
-          <Text style={s.qrHint}>Scan at ZipTap exit gate · Valid 10 minutes</Text>
+          <Text style={s.qrHint}>Staff demo can scan this receipt. Not valid for real checkout.</Text>
         </View>
 
-        {isPending && (
-          <TouchableOpacity style={s.cancelBtn} onPress={handleCancelCash} activeOpacity={0.8}>
-            {/* FIX: plain & in JSX text — never use &amp; in React Native */}
-            <Text style={s.cancelTxt}>← Cancel & Change Payment Method</Text>
-          </TouchableOpacity>
-        )}
         <TouchableOpacity style={s.payBtn} onPress={handleShopAgain} activeOpacity={0.85}>
           <Text style={s.payBtnTxt}>Shop Again</Text>
         </TouchableOpacity>
@@ -133,7 +131,10 @@ export default function CheckoutScreen({ navigation }) {
   return (
     <ScreenWrapper>
       <ScrollView style={s.root} contentContainerStyle={s.content}>
-      <Text style={s.pageTitle}>Checkout</Text>
+      <Text style={s.pageTitle}>Demo Checkout</Text>
+      <Text style={s.pmSub}>No money is collected. No card or UPI details are used.</Text>
+      {groupId && !isHost && <Text style={s.cashWarnTxt}>Only the group host can finish checkout.</Text>}
+      {(groupError || historyError) && <Text style={s.cashWarnTxt}>{groupError || 'Local receipt history could not be read.'}</Text>}
       <View style={s.card}>
         <Text style={s.cardTitle}>Order Summary</Text>
         {cartItems.map(({ product, qty }) => (
@@ -160,7 +161,7 @@ export default function CheckoutScreen({ navigation }) {
 
       <Text style={s.sectionLbl}>Payment Method</Text>
       {PAY_OPTIONS.map(p => (
-        <TouchableOpacity key={p.id} style={[s.pmOpt, method===p.id && s.pmOptOn]} onPress={() => setMethod(p.id)} activeOpacity={0.8}>
+        <TouchableOpacity key={p.id} style={[s.pmOpt, method===p.id && s.pmOptOn]} onPress={() => { setCashPreview(null); setMethod(p.id); }} disabled={processing} activeOpacity={0.8}>
           <View style={s.pmIcon}><Ionicons name={p.icon} size={16} color={method===p.id ? COLORS.primary : COLORS.muted}/></View>
           <View style={{ flex:1 }}>
             <Text style={s.pmLbl}>{p.label}</Text>
@@ -175,13 +176,21 @@ export default function CheckoutScreen({ navigation }) {
       {method==='cash' && (
         <View style={s.cashWarn}>
           <Ionicons name="information-circle-outline" size={15} color={COLORS.amber} style={{ marginTop:1 }}/>
-          <Text style={s.cashWarnTxt}>You'll need to pay ₹{total} to counter staff before leaving.</Text>
+          <Text style={s.cashWarnTxt}>No cash will be collected. This is a staff demo.</Text>
         </View>
       )}
 
-      <TouchableOpacity style={s.payBtn} onPress={handlePay} disabled={processing} activeOpacity={0.85}>
-        {processing ? <ActivityIndicator color="#fff"/> : <Text style={s.payBtnTxt}>Pay ₹{total}</Text>}
-      </TouchableOpacity>
+      {cashPreview ? <View style={s.card}>
+        <Text style={s.cardTitle}>Record demo cash order for ₹{cashPreview.total}?</Text>
+        <TouchableOpacity style={s.payBtn} disabled={processing} onPress={() => finalize('cash', cashPreview)}>
+          <Text style={s.payBtnTxt}>{processing ? 'Saving…' : 'Confirm demo cash order'}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={s.cancelBtn} disabled={processing} onPress={() => { setCashPreview(null); setMethod('upi'); }}>
+          <Text style={s.cancelTxt}>Cancel & change payment method</Text>
+        </TouchableOpacity>
+      </View> : <TouchableOpacity style={s.payBtn} onPress={handlePay} disabled={processing || !historyReady || historyError || !!groupError || (!!groupId && !isHost)} activeOpacity={0.85}>
+        {processing ? <ActivityIndicator color="#fff"/> : <Text style={s.payBtnTxt}>Continue demo · ₹{total}</Text>}
+      </TouchableOpacity>}
       </ScrollView>
     </ScreenWrapper>
   );
