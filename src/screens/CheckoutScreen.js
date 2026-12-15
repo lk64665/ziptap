@@ -13,15 +13,15 @@ import { CONVENIENCE_FEE } from '../data/products';
 import { COLORS, RADIUS, FONT } from '../components/theme';
 
 const PAY_OPTIONS = [
-  { id:'upi',  label:'UPI / GPay',          sub:'Instant, no fees',        icon:'phone-portrait-outline' },
-  { id:'card', label:'Credit / Debit Card',  sub:'Visa, Mastercard, RuPay', icon:'card-outline' },
+  { id:'upi',  label:'UPI / GPay',          sub:'Coming soon · secure checkout',        icon:'phone-portrait-outline' },
+  { id:'card', label:'Credit / Debit Card',  sub:'Coming soon · secure checkout', icon:'card-outline' },
   { id:'cash', label:'Cash at Counter',      sub:'Pay staff before exit',   icon:'cash-outline' },
 ];
 
 export default function CheckoutScreen({ navigation }) {
   const { isGuest, displayName, updateZCoins } = useAuth();
   const { cartItems, subtotal, tax, total, itemCount, placeOrder, cancelLastOrder, clearCart } = useCart();
-  const [method,     setMethod]     = useState('upi');
+  const [method,     setMethod]     = useState('cash');
   const [processing, setProcessing] = useState(false);
   const [order,      setOrder]      = useState(null);
 
@@ -42,24 +42,30 @@ export default function CheckoutScreen({ navigation }) {
 
   async function handlePay() {
     if (itemCount === 0) { Alert.alert('Cart Empty', 'Add items before paying'); return; }
+    if (method !== 'cash') {
+      Alert.alert('Online payment unavailable', 'Secure payment verification is not configured. Please pay at the counter. No money has been charged.');
+      return;
+    }
     setProcessing(true);
-    await new Promise(r => setTimeout(r, 1400));
-    const placed = placeOrder({ paymentMethod: method, userName: displayName });
-    if (method !== 'cash') await updateZCoins(placed.zCoinsEarned);
-    setOrder(placed);
-    setProcessing(false);
+    try {
+      setOrder(placeOrder({ paymentMethod: 'cash', userName: displayName }));
+    } catch (error) {
+      Alert.alert('Checkout failed', 'Please try again.');
+    } finally {
+      setProcessing(false);
+    }
   }
 
   function handleCancelCash() {
     cancelLastOrder();
     setOrder(null);
-    setMethod('upi');
+    setMethod('cash');
   }
 
   function handleShopAgain() {
     clearCart();
     setOrder(null);
-    setMethod('upi');
+    setMethod('cash');
     navigation.navigate('Home');
   }
 
@@ -180,7 +186,7 @@ export default function CheckoutScreen({ navigation }) {
       )}
 
       <TouchableOpacity style={s.payBtn} onPress={handlePay} disabled={processing} activeOpacity={0.85}>
-        {processing ? <ActivityIndicator color="#fff"/> : <Text style={s.payBtnTxt}>Pay ₹{total}</Text>}
+        {processing ? <ActivityIndicator color="#fff"/> : <Text style={s.payBtnTxt}>{method === 'cash' ? `Pay at counter · ₹${Number(total).toFixed(2)}` : 'Online payment unavailable'}</Text>}
       </TouchableOpacity>
       </ScrollView>
     </ScreenWrapper>
