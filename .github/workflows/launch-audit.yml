@@ -1,0 +1,72 @@
+name: Launch audit
+on:
+  push:
+    branches: [main, qa/launch-audit]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan full Git history
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.24.3 git /repo --redact --log-opts="--all"
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Audit npm lockfiles
+        shell: bash
+        run: |
+          found=0
+          failed=0
+          while IFS= read -r -d '' lock; do
+            found=1
+            (cd "$(dirname "$lock")" && npm audit --audit-level=high) || failed=1
+          done < <(find . -name package-lock.json -not -path '*/node_modules/*' -print0)
+          if [ "$found" = 0 ]; then echo "::notice::No npm lockfile; audit not applicable"; fi
+          exit "$failed"
+  web:
+    if: ${{ vars.AUDIT_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      AUDIT_URL: ${{ vars.AUDIT_URL }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lighthouse mobile audit
+        run: |
+          npx --yes lighthouse@12.8.2 "$AUDIT_URL" --chrome-flags="--headless --no-sandbox" --output=json --output-path=lighthouse.json
+          node -e 'const r=require("./lighthouse.json"); for(const [k,v] of Object.entries(r.categories)){console.log(k,v.score); if(v.score<0.9)process.exitCode=1}'
+      - name: Upload Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse
+          path: lighthouse.json
+      - name: Load test isolated staging endpoint
+        if: ${{ vars.AUDIT_LOAD_ENABLED == 'true' }}
+        run: |
+          npx --yes autocannon@8.0.0 -c 100 -d 30 -j "$AUDIT_URL" > load.json
+          node -e 'const r=require("./load.json"); console.log(r.latency); if(r.errors||r.timeouts||r.non2xx||r.latency.p97_5>500)process.exitCode=1'
+      - name: Upload load report
+        if: always() && vars.AUDIT_LOAD_ENABLED == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-test
+          path: load.json
