@@ -5,9 +5,11 @@ import { Ionicons }  from '@expo/vector-icons';
 import { useCart }   from '../context/CartContext';
 import ScreenWrapper from '../components/ScreenWrapper';
 import { CATEGORY_COLORS } from '../data/products';
-import { COLORS, RADIUS, FONT } from '../components/theme';
+import { useTheme, RADIUS, FONT } from '../components/theme';
 
 export default function HistoryScreen() {
+  const {colors: COLORS} = useTheme();
+  const s = makeStyles(COLORS);
   const { orders } = useCart();
 
   if (orders.length === 0) {
@@ -110,7 +112,7 @@ export default function HistoryScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   root:       { flex:1, backgroundColor:COLORS.bg },
   heading:    { fontSize:FONT.xl, fontWeight:'600', color:COLORS.text, padding:16, paddingBottom:8 },
   list:       { paddingHorizontal:16, paddingBottom:32 },
