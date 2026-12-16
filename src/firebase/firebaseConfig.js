@@ -19,7 +19,7 @@ import {
   remove,
   serverTimestamp as rtdbTimestamp,
 } from 'firebase/database';
-import { initializeAuth, getReactNativePersistence } from 'firebase/auth';
+import { getAuth } from 'firebase/auth';
 import ReactNativeAsyncStorage from '@react-native-async-storage/async-storage';
  
 // ── Config ────────────────────────────────────────────────────────────────────
@@ -37,9 +37,7 @@ const firebaseConfig = {
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
  
 // ── Auth with AsyncStorage persistence (AsyncStorage warning fix) ─────────────
-const auth = initializeAuth(app, {
-  persistence: getReactNativePersistence(ReactNativeAsyncStorage),
-});
+const auth = getAuth(app);
  
 const db   = getFirestore(app);
 const rtdb = getDatabase(app);
