@@ -4,10 +4,12 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth }   from '../context/AuthContext';
 import { useCart }   from '../context/CartContext';
-import { COLORS, RADIUS, FONT } from '../components/theme';
+import { useTheme, RADIUS, FONT } from '../components/theme';
 import ScreenWrapper from '../components/ScreenWrapper';
 
 export default function WalletScreen() {
+  const {colors: COLORS} = useTheme();
+  const s = makeStyles(COLORS);
   const { user }        = useAuth();
   const { coinHistory } = useCart();
   const zCoins = user?.zCoins || 0;
@@ -95,7 +97,7 @@ export default function WalletScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   root:          { flex: 1, backgroundColor: COLORS.bg },
   content:       { padding: 16, paddingBottom: 40 },
   balCard:       { backgroundColor: COLORS.primary, borderRadius: RADIUS.lg, padding: 18, marginBottom: 14 },
