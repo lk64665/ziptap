@@ -1,14 +1,14 @@
 // src/navigation/RootNavigator.js  –  ZipTap
 import React from 'react';
-import { ActivityIndicator, View } from 'react-native';
-import { NavigationContainer }     from '@react-navigation/native';
+import { ActivityIndicator, View, TouchableOpacity } from 'react-native';
+import { NavigationContainer, DefaultTheme, DarkTheme }     from '@react-navigation/native';
 import { createStackNavigator }    from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { COLORS }  from '../components/theme';
+import { useTheme }  from '../components/theme';
 
 import SplashScreen      from '../screens/SplashScreen';
 import UserAuthScreen    from '../screens/UserAuthScreen';
@@ -34,6 +34,7 @@ const TAB_ICONS = {
 };
 
 function MainTabs() {
+  const {colors:COLORS}=useTheme();
   const { itemCount } = useCart();
   return (
     <Tab.Navigator
@@ -66,6 +67,8 @@ function MainTabs() {
 
 export default function RootNavigator() {
   const { loading } = useAuth();
+  const {colors:COLORS,mode,toggle}=useTheme();
+  const base=mode==='dark'?DarkTheme:DefaultTheme;
   if (loading) {
     return (
       <View style={{ flex:1, alignItems:'center', justifyContent:'center', backgroundColor:COLORS.bg }}>
@@ -74,14 +77,10 @@ export default function RootNavigator() {
     );
   }
   return (
-    <NavigationContainer>
-      <Stack.Navigator screenOptions={NONE} initialRouteName="Splash">
+    <NavigationContainer theme={{...base,colors:{...base.colors,background:COLORS.bg,card:COLORS.surface,text:COLORS.text,border:COLORS.border,primary:COLORS.primary}}}>
+      <Stack.Navigator screenOptions={{...NONE,headerShown:true,headerTitle:'ZipTap',headerShadowVisible:false,headerRight:()=> <TouchableOpacity accessibilityRole="button" accessibilityLabel="Toggle light or dark mode" onPress={toggle} style={{padding:16}}><Ionicons name={mode==='dark'?'sunny-outline':'moon-outline'} size={22} color={COLORS.text}/></TouchableOpacity>}} initialRouteName="Splash">
         <Stack.Screen name="Splash"      component={SplashScreen} />
         <Stack.Screen name="UserAuth"    component={UserAuthScreen} />
-        <Stack.Screen name="Signup"      component={SignupScreen} />
-        <Stack.Screen name="OTP"         component={OTPScreen} />
-        <Stack.Screen name="AdminAuth"   component={AdminAuthScreen} />
-        <Stack.Screen name="AdminPanel"  component={AdminPanelScreen} />
         <Stack.Screen name="MainApp"     component={MainTabs} />
       </Stack.Navigator>
     </NavigationContainer>
