@@ -7,9 +7,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider } from './src/context/AuthContext';
 import { CartProvider } from './src/context/CartContext';
+import {ThemeProvider,useTheme} from './src/components/theme';
 import RootNavigator from './src/navigation/RootNavigator';
 
-export default function App() {
+function AppContent() {
+  const {mode}=useTheme();
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       {/* SafeAreaProvider pure app ko context deta hai */}
@@ -17,7 +19,7 @@ export default function App() {
         <AuthProvider>
           <CartProvider>
             {/* Status bar ko translucent rakho taaki hum padding control kar sakein */}
-            <StatusBar style="dark" translucent={true} />
+            <StatusBar style={mode === "dark" ? "light" : "dark"} translucent={true} />
             <RootNavigator />
           </CartProvider>
         </AuthProvider>
@@ -25,3 +27,4 @@ export default function App() {
     </GestureHandlerRootView>
   );
 }
+export default function App(){return <ThemeProvider><AppContent/></ThemeProvider>}
