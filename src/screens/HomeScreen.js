@@ -53,16 +53,16 @@ export default function HomeScreen({ navigation }) {
             <Text style={s.name}>{displayName || 'User'}</Text>
             <Text style={s.time}>{istTime}</Text>
           </View>
-          <TouchableOpacity style={s.logoutBtn} onPress={() => { logout(); navigation.replace('Splash'); }}>
+          <TouchableOpacity style={s.logoutBtn} onPress={() => { void logout(); }}>
             <Ionicons name="log-out-outline" size={18} color={COLORS.muted} />
           </TouchableOpacity>
         </View>
 
         {isGuest && (
-          <TouchableOpacity style={s.guestBanner} onPress={() => navigation.navigate('UserAuth')} activeOpacity={0.8}>
+          <View style={s.guestBanner}>
             <Ionicons name="information-circle-outline" size={15} color={COLORS.amber} />
-            <Text style={s.guestTxt}>Browsing as Guest — <Text style={{ fontWeight: '600', textDecorationLine: 'underline' }}>Sign in to pay</Text></Text>
-          </TouchableOpacity>
+            <Text style={s.guestTxt}>Browsing as guest · Account payments unavailable</Text>
+          </View>
         )}
 
         {/* Z-Wallet card */}
