@@ -20,9 +20,11 @@ import { useAuth }   from '../context/AuthContext';
 import { useCart }   from '../context/CartContext';
 import ScreenWrapper from '../components/ScreenWrapper';   // ← was '../componentss/…'
 import { CATEGORY_COLORS } from '../data/products';
-import { COLORS, RADIUS, FONT } from '../components/theme';
+import { useTheme, RADIUS, FONT } from '../components/theme';
 
 export default function CartScreen({ navigation }) {
+  const {colors: COLORS} = useTheme();
+  const s = makeStyles(COLORS);
   const { user, displayName } = useAuth();
   const {
     cartItems, itemCount, subtotal, total,
@@ -294,7 +296,7 @@ export default function CartScreen({ navigation }) {
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   root:          { flex: 1, backgroundColor: COLORS.bg },
   hdr:           { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, paddingBottom: 8 },
   title:         { fontSize: FONT.xl, fontWeight: '600', color: COLORS.text },
