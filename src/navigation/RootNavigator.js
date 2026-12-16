@@ -66,7 +66,7 @@ function MainTabs() {
 }
 
 export default function RootNavigator() {
-  const { loading } = useAuth();
+  const { loading, isGuest, user } = useAuth();
   const {colors:COLORS,mode,toggle}=useTheme();
   const base=mode==='dark'?DarkTheme:DefaultTheme;
   if (loading) {
@@ -78,10 +78,15 @@ export default function RootNavigator() {
   }
   return (
     <NavigationContainer theme={{...base,colors:{...base.colors,background:COLORS.bg,card:COLORS.surface,text:COLORS.text,border:COLORS.border,primary:COLORS.primary}}}>
-      <Stack.Navigator screenOptions={{...NONE,headerShown:true,headerTitle:'ZipTap',headerShadowVisible:false,headerRight:()=> <TouchableOpacity accessibilityRole="button" accessibilityLabel="Toggle light or dark mode" onPress={toggle} style={{padding:16}}><Ionicons name={mode==='dark'?'sunny-outline':'moon-outline'} size={22} color={COLORS.text}/></TouchableOpacity>}} initialRouteName="Splash">
-        <Stack.Screen name="Splash"      component={SplashScreen} />
-        <Stack.Screen name="UserAuth"    component={UserAuthScreen} />
-        <Stack.Screen name="MainApp"     component={MainTabs} />
+      <Stack.Navigator screenOptions={{...NONE,headerShown:true,headerTitle:'ZipTap',headerShadowVisible:false,headerRight:()=> <TouchableOpacity accessibilityRole="button" accessibilityLabel="Toggle light or dark mode" onPress={toggle} style={{padding:16}}><Ionicons name={mode==='dark'?'sunny-outline':'moon-outline'} size={22} color={COLORS.text}/></TouchableOpacity>}} >
+        {isGuest || user ? (
+          <Stack.Screen name="MainApp" component={MainTabs} />
+        ) : (
+          <>
+            <Stack.Screen name="Splash" component={SplashScreen} />
+            <Stack.Screen name="UserAuth" component={UserAuthScreen} />
+          </>
+        )}
       </Stack.Navigator>
     </NavigationContainer>
   );
