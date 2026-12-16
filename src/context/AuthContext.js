@@ -45,12 +45,12 @@ export function AuthProvider({ children }) {
   // ── Social login (mock — wire up expo-auth-session in prod) ───────────────
   async function loginWithSocial() { throw new Error('Social login is not configured. Continue as guest.'); }
 
-  async function loginAsGuest()  { setIsGuest(true); await _save({ isGuest: true }); }
+  async function loginAsGuest() { setUser(null); setIsAdmin(false); setIsGuest(true); try { await _save({isGuest:true}); } catch (_) { /* storage is optional for guest access */ } }
   async function loginAsAdmin() { throw new Error('Admin access disabled until server authorization is configured.'); }
 
   async function logout() {
     setUser(null); setIsGuest(false); setIsAdmin(false);
-    await AsyncStorage.removeItem(KEYS.SESSION);
+    try { await AsyncStorage.removeItem(KEYS.SESSION); } catch (_) {}
   }
 
   // ── Update Z-Coins balance ────────────────────────────────────────────────
