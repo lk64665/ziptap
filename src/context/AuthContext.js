@@ -4,7 +4,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // ── Admin code ────────────────────────────────────────────────────────────────
-export const ADMIN_CODE = 'ziptapadmin@2411';
+export const ADMIN_CODE = null;
 
 // ── AsyncStorage keys (ZipTap namespace) ─────────────────────────────────────
 const KEYS = {
@@ -23,12 +23,13 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     (async () => {
       try {
+        await AsyncStorage.removeItem(KEYS.USERS);
         const raw = await AsyncStorage.getItem(KEYS.SESSION);
         if (raw) {
           const s = JSON.parse(raw);
-          if (s.isGuest)      setIsGuest(true);
-          else if (s.isAdmin) setIsAdmin(true);
-          else if (s.user)    setUser(s.user);
+          if (s.isGuest) setIsGuest(true);
+          else await AsyncStorage.removeItem(KEYS.SESSION);
+          
         }
       } catch (_) {}
       setLoading(false);
@@ -36,57 +37,16 @@ export function AuthProvider({ children }) {
   }, []);
 
   // ── Email login ───────────────────────────────────────────────────────────
-  async function loginWithEmail(email, password) {
-    const raw   = await AsyncStorage.getItem(KEYS.USERS);
-    const users = raw ? JSON.parse(raw) : [];
-    const found = users.find(u => u.email === email && u.password === password);
-    if (!found) throw new Error('Incorrect email or password');
-    await _save({ user: found });
-    setUser(found);
-    return found;
-  }
+  async function loginWithEmail() { throw new Error('Account login is unavailable in the public demo. Continue as guest.'); }
 
   // ── Sign up ───────────────────────────────────────────────────────────────
-  async function signup({ firstName, lastName, username, email, phone, dob, password, referralCode }) {
-    const raw   = await AsyncStorage.getItem(KEYS.USERS);
-    const users = raw ? JSON.parse(raw) : [];
-    if (users.find(u => u.email === email)) throw new Error('Email already registered');
-    const newUser = {
-      id:           Date.now().toString(),
-      firstName, lastName,
-      name:         `${firstName} ${lastName}`,
-      username, email, phone, dob, password,
-      referralCode: referralCode || null,
-      provider:     'email',
-      zCoins:       referralCode ? 50 : 0,   
-      createdAt:    new Date().toISOString(),
-    };
-    users.push(newUser);
-    await AsyncStorage.setItem(KEYS.USERS, JSON.stringify(users));
-    await _save({ user: newUser });
-    setUser(newUser);
-    return newUser;
-  }
+  async function signup() { throw new Error('Registration is unavailable in the public demo. Continue as guest.'); }
 
   // ── Social login (mock — wire up expo-auth-session in prod) ───────────────
-  async function loginWithSocial(provider) {
-    const names = { Google:'Priya Sharma', Apple:'Raj Patel', Facebook:'Anita Verma', Phone:'Mobile User', WhatsApp:'WhatsApp User' };
-    const u = {
-      id:        `${provider.toLowerCase()}_${Date.now()}`,
-      name:      names[provider] || `${provider} User`,
-      username:  `${provider.toLowerCase()}_user`,
-      email:     `user@${provider.toLowerCase()}.mock`,
-      provider,
-      zCoins:    0,
-      createdAt: new Date().toISOString(),
-    };
-    await _save({ user: u });
-    setUser(u);
-    return u;
-  }
+  async function loginWithSocial() { throw new Error('Social login is not configured. Continue as guest.'); }
 
   async function loginAsGuest()  { setIsGuest(true); await _save({ isGuest: true }); }
-  async function loginAsAdmin()  { setIsAdmin(true); await _save({ isAdmin: true }); }
+  async function loginAsAdmin() { throw new Error('Admin access disabled until server authorization is configured.'); }
 
   async function logout() {
     setUser(null); setIsGuest(false); setIsAdmin(false);
