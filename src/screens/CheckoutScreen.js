@@ -33,9 +33,9 @@ export default function CheckoutScreen({ navigation }) {
         <View style={s.guard}>
         <Ionicons name="lock-closed-outline" size={44} color={COLORS.muted} style={{ marginBottom:16 }}/>
         <Text style={s.guardTitle}>Sign In Required</Text>
-        <Text style={s.guardSub}>You need a ZipTap account to complete payment</Text>
-        <TouchableOpacity style={s.guardBtn} onPress={() => navigation.navigate('UserAuth')} activeOpacity={0.85}>
-          <Text style={s.guardBtnTxt}>Sign In / Sign Up</Text>
+        <Text style={s.guardSub}>Checkout is unavailable in the public demo. You can still browse products and manage your cart.</Text>
+        <TouchableOpacity style={s.guardBtn} onPress={() => navigation.navigate('Cart')} activeOpacity={0.85}>
+          <Text style={s.guardBtnTxt}>Back to cart</Text>
         </TouchableOpacity>
         </View>
       </ScreenWrapper>
