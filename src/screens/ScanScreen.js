@@ -18,9 +18,11 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import ScreenWrapper from '../components/ScreenWrapper';
 import { PRODUCTS, CATEGORY_COLORS } from '../data/products';
-import { COLORS, RADIUS, FONT } from '../components/theme';
+import { useTheme, RADIUS, FONT } from '../components/theme';
 
 export default function ScanScreen() {
+  const {colors: COLORS} = useTheme();
+  const s = makeStyles(COLORS);
   const { displayName }                    = useAuth();
   const { addSharedItem, groupId }         = useCart();
   const [permission, requestPermission]    = useCameraPermissions();
@@ -190,7 +192,7 @@ export default function ScanScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   root:        { flex:1, backgroundColor:COLORS.bg },
   sharedBanner:{ flexDirection:'row', alignItems:'center', gap:7, backgroundColor:COLORS.primaryBg, borderBottomWidth:1, borderBottomColor:COLORS.primaryBorder, padding:10, paddingHorizontal:16 },
   sharedTxt:   { fontSize:FONT.sm, color:COLORS.primary, flex:1 },
