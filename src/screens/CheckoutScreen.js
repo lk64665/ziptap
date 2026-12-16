@@ -10,7 +10,7 @@ import { useAuth }   from '../context/AuthContext';
 import { useCart }   from '../context/CartContext';
 import ScreenWrapper from '../components/ScreenWrapper';
 import { CONVENIENCE_FEE } from '../data/products';
-import { COLORS, RADIUS, FONT } from '../components/theme';
+import { useTheme, RADIUS, FONT } from '../components/theme';
 
 const PAY_OPTIONS = [
   { id:'upi',  label:'UPI / GPay',          sub:'Coming soon · secure checkout',        icon:'phone-portrait-outline' },
@@ -19,6 +19,8 @@ const PAY_OPTIONS = [
 ];
 
 export default function CheckoutScreen({ navigation }) {
+  const {colors: COLORS} = useTheme();
+  const s = makeStyles(COLORS);
   const { isGuest, displayName, updateZCoins } = useAuth();
   const { cartItems, subtotal, tax, total, itemCount, placeOrder, cancelLastOrder, clearCart } = useCart();
   const [method,     setMethod]     = useState('cash');
@@ -194,7 +196,7 @@ export default function CheckoutScreen({ navigation }) {
 }
 
 
-const s = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   content:     { padding:16, paddingBottom:40 },
   succContent: { padding:16, paddingBottom:40, alignItems:'center' },
   pageTitle:   { fontSize:FONT.xl, fontWeight:'600', color:COLORS.text, marginBottom:14 },
