@@ -10,9 +10,11 @@ import React from 'react';
 import { StyleSheet, View, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import {useTheme} from './theme';
 const ScreenWrapper = ({ children, style }) => {
+  const {colors}=useTheme();
   return (
-    <SafeAreaView style={[styles.container, style]}>
+    <SafeAreaView style={[styles.container, {backgroundColor:colors.bg}, style]}>
       <View style={styles.innerView}>
         {children}
       </View>
