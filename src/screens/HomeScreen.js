@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { PRODUCTS, PROMO_SLIDES, CATEGORY_COLORS } from '../data/products';
-import { COLORS, RADIUS, FONT } from '../components/theme';
+import { useTheme, RADIUS, FONT } from '../components/theme';
 import ScreenWrapper from '../components/ScreenWrapper';
 
 const { width } = Dimensions.get('window');
@@ -18,6 +18,8 @@ function getIST() {
 }
 
 export default function HomeScreen({ navigation }) {
+  const {colors: COLORS} = useTheme();
+  const s = makeStyles(COLORS);
   const { displayName, isGuest, user, logout } = useAuth();
   const { itemCount, addToCart } = useCart();
   const [istTime, setIstTime] = useState(getIST());
@@ -139,7 +141,7 @@ export default function HomeScreen({ navigation }) {
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (COLORS) => StyleSheet.create({
   root:          { flex: 1, backgroundColor: COLORS.bg },
   content:       { padding: 16, paddingBottom: 32 },
   topRow:        { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 },
