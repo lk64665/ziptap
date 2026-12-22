@@ -14,6 +14,7 @@ export default function UserAuthScreen(){
  const input={color:c.text,backgroundColor:c.surface,borderWidth:1,borderColor:c.border,borderRadius:12,padding:14,fontSize:16,minHeight:52};
  const button=(label,fn,primary=false)=><Pressable accessibilityRole="button" disabled={busy} onPress={fn} style={({pressed})=>({padding:15,borderRadius:12,borderWidth:1,borderColor:primary?c.primary:c.border,backgroundColor:primary?c.primary:c.surface,alignItems:'center',opacity:busy ? 0.55 : pressed ? 0.8 : 1})}><Text style={{fontWeight:'600',color:primary?'#fff':c.text,fontSize:15}}>{label}</Text></Pressable>;
  return <ScreenWrapper><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{flexGrow:1,justifyContent:'center',padding:24}}><View style={{width:'100%',maxWidth:420,alignSelf:'center',gap:15}}>
+ <LegalNotice color={c.text}/>
  <Ionicons name="flash-outline" size={38} color={c.primary}/>
  <Text style={{fontSize:34,fontWeight:'700',letterSpacing:-1,color:c.text}}>{mode==='signup'?'Create account':mode==='reset'?'Reset password':'Welcome back.'}</Text>
  <Text style={{color:c.muted,fontSize:15}}>Shopping, simplified.</Text>
@@ -28,4 +29,9 @@ export default function UserAuthScreen(){
  {button(mode==='login'?'Create an account':'Back to sign in',()=>change(mode==='login'?'signup':'login'))}
  {button('Continue as guest',()=>run(loginAsGuest))}
  </View></ScrollView></KeyboardAvoidingView></ScreenWrapper>;
+}
+
+function LegalNotice({color}) {
+ const [open,setOpen]=useState(false);
+ return <View><Pressable accessibilityRole="button" accessibilityState={{expanded:open}} onPress={()=>setOpen(!open)}><Text style={{color,paddingVertical:12,textDecorationLine:"underline"}}>Privacy and terms · draft</Text></Pressable>{open && <Text selectable style={{color,lineHeight:21}}>{"Privacy policy — Firebase Authentication processes sign-in details for account access. Google receives sign-in requests if selected. Guest mode saves a device preference. Cart and order data can remain after sign-out. Removing the app does not close a Firebase account.\n\nStorage and marketing — Session storage and device settings support requested features. Using this app does not opt you into promotions. Manage website cookies in browser settings.\n\nTerms and conditions — Checkout is a prototype. Do not enter real payment details or use the screen as proof of purchase. Confirm prices and payment at the store. Respect others’ privacy and licences. Do not access another person’s data without permission. These terms do not authorise recurring charges.\n\nAccess, correction or deletion — Private contact pending. Never post personal details, tokens or documents in public issues."}</Text>}</View>;
 }
